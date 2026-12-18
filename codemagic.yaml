@@ -1,0 +1,33 @@
+workflows:
+  ios-unsigned:
+    name: Cricket Scorer unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "CricketScore.xcodeproj"
+        XCODE_SCHEME: "CricketScore"
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build (unsigned)
+        script: |
+          xcodebuild -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        script: |
+          rm -rf Payload CricketScore.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CricketScore.app Payload/
+          zip -r CricketScore.ipa Payload
+    artifacts:
+      - CricketScore.ipa
